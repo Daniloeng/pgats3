@@ -1,28 +1,31 @@
 name: CI - Testes Automatizados
 
 on:
-  push:
-    branches:
-      - main
-      - master
-
+  schedule:
+    - cron: '50 0 1 * *'
   workflow_dispatch:
 
-  schedule:
-    - cron: '50 00 * * *'
+permissions:
+  contents: read
 
 jobs:
   testes:
+    name: Mocha - Login e Pagamentos
     runs-on: ubuntu-latest
+    timeout-minutes: 20
 
     steps:
       - name: Checkout do código
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v6
         with:
-          node-version: 22
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            03-programacao-para-automacao/sistema-login/package-lock.json
+            03-programacao-para-automacao/sistema-pagamentos/package-lock.json
 
       # =========================
       # SISTEMA LOGIN
@@ -70,7 +73,7 @@ jobs:
 
       - name: Upload relatório de testes
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: relatorio-testes-${{ github.run_number }}
           path: |
@@ -78,6 +81,8 @@ jobs:
             03-programacao-para-automacao/sistema-login/mochawesome-report
             03-programacao-para-automacao/sistema-pagamentos/reports
             03-programacao-para-automacao/sistema-pagamentos/mochawesome-report
+          if-no-files-found: warn
+          retention-days: 14
 
   # =========================
   # AUTOMATION EXERCISE - CYPRESS (UI + API)
@@ -93,17 +98,17 @@ jobs:
 
     steps:
       - name: Checkout do código
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v6
         with:
-          node-version: 22
+          node-version: 24
 
       # Instala as dependências (com cache do npm e do binário do Cypress)
       # e executa "npm test" (todos os testes UI + API + relatório Mochawesome)
       - name: Testes Cypress - Automation Exercise
-        uses: cypress-io/github-action@v6
+        uses: cypress-io/github-action@v7
         with:
           working-directory: 08-automacao-testes-interface
           command: npm test -- --browser chrome
@@ -114,7 +119,7 @@ jobs:
 
       - name: Upload relatório Cypress
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: relatorio-cypress-${{ github.run_number }}
           path: 08-automacao-testes-interface/cypress/reports
@@ -123,7 +128,7 @@ jobs:
 
       - name: Upload screenshots Cypress
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: screenshots-cypress-${{ github.run_number }}
           path: 08-automacao-testes-interface/cypress/screenshots
