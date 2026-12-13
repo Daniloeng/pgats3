@@ -1,0 +1,58 @@
+name: Teste de performance K6
+
+on:
+  push:
+    paths:
+      - '09-automacao-teste-performance/**'
+      - '.github/workflows/k6-performance.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  API_DIR: 09-automacao-teste-performance/ecommerce_performance_lab_api
+
+jobs:
+  performance:
+    name: K6 - API de eCommerce
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Baixar o código
+        uses: actions/checkout@v7
+
+      - name: Instalar o Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Instalar o K6
+        uses: grafana/setup-k6-action@v1
+        with:
+          k6-version: '2.4.0'
+
+      - name: Instalar e iniciar a API
+        working-directory: ${{ env.API_DIR }}
+        run: |
+          npm ci
+          npm start > api.log 2>&1 &
+          curl --fail --silent --retry 30 --retry-delay 1 --retry-connrefused http://localhost:3000/status
+
+      # Se um threshold reprovar, o k6 sai com código 99 e a execução fica vermelha.
+      - name: Executar o teste
+        working-directory: ${{ env.API_DIR }}/k6
+        env:
+          K6_WEB_DASHBOARD: 'true'
+          K6_WEB_DASHBOARD_PORT: '-1'
+          K6_WEB_DASHBOARD_PERIOD: 2s
+          K6_WEB_DASHBOARD_EXPORT: reports/relatorio.html
+        run: k6 run main.js
+
+      - name: Publicar o relatório HTML
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: relatorio-k6
+          path: ${{ env.API_DIR }}/k6/reports/relatorio.html
+          if-no-files-found: warn
