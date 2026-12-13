@@ -51,7 +51,19 @@ jobs:
           K6_WEB_DASHBOARD_PORT: '-1'
           K6_WEB_DASHBOARD_PERIOD: 2s
           K6_WEB_DASHBOARD_EXPORT: reports/relatorio.html
-        run: k6 run main.js
+        run: |
+          set -o pipefail
+          mkdir -p reports
+          k6 run main.js 2>&1 | tee reports/resumo.txt
+
+      - name: Resumo dos thresholds
+        if: always()
+        working-directory: ${{ env.API_DIR }}/k6
+        run: |
+          echo '### Resultado do teste K6' >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          sed -n '/THRESHOLDS/,/TOTAL RESULTS/p' reports/resumo.txt >> "$GITHUB_STEP_SUMMARY" || true
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
 
       - name: Mostrar o log da API (diagnóstico)
         if: failure()
@@ -62,5 +74,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: relatorio-k6
-          path: ${{ env.API_DIR }}/k6/reports/relatorio.html
+          path: |
+            ${{ env.API_DIR }}/k6/reports/relatorio.html
+            ${{ env.API_DIR }}/k6/reports/resumo.txt
           if-no-files-found: warn
