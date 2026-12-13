@@ -35,8 +35,12 @@ jobs:
       - name: Instalar e iniciar a API
         working-directory: ${{ env.API_DIR }}
         run: |
+          node -v
+          ls -la
           npm ci
           npm start > api.log 2>&1 &
+          sleep 3
+          cat api.log
           curl --fail --silent --retry 30 --retry-delay 1 --retry-connrefused http://localhost:3000/status
 
       # Se um threshold reprovar, o k6 sai com código 99 e a execução fica vermelha.
@@ -48,6 +52,10 @@ jobs:
           K6_WEB_DASHBOARD_PERIOD: 2s
           K6_WEB_DASHBOARD_EXPORT: reports/relatorio.html
         run: k6 run main.js
+
+      - name: Mostrar o log da API (diagnóstico)
+        if: failure()
+        run: cat ${{ env.API_DIR }}/api.log || true
 
       - name: Publicar o relatório HTML
         if: always()
