@@ -54,7 +54,7 @@ jobs:
         run: |
           set -o pipefail
           mkdir -p reports
-          k6 run main.js 2>&1 | tee reports/resumo.txt
+          k6 run --quiet main.js 2>&1 | tee reports/resumo.txt
 
       - name: Resumo dos thresholds
         if: always()

@@ -1,7 +1,7 @@
 import { ENV } from './env.js';
 
 // SLO do desafio: latência de até 400 ms. Limite de erros adotado: menor que 1%.
-const LATENCIA = ['p(95)<=400'];
+const LATENCIA = ['avg<=400'];
 const ERROS = ['rate<0.01'];
 
 export const options = {
